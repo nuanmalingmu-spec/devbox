@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevBox | ブラウザで完結する開発者ツール箱</title>
+<meta name="description" content="JSON整形・JWTデコーダ・Cron解説・正規表現テスター・テキスト差分・ハッシュ生成など、開発者の日常ツール10種を1ページに。データはブラウザの外に出ません。">
+<meta property="og:title" content="DevBox | ブラウザで完結する開発者ツール箱">
+<meta property="og:description" content="JSON整形、JWT分解、Cron解説、差分、ハッシュ、パスワード生成まで。開発者の日常ツール10種が1ページに集結。完全クライアントサイド。">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#0a0c10; --panel:#11151d; --panel2:#0d1117; --line:#232a35;
+    --text:#e6edf3; --sub:#8b98a9; --acc:#58a6ff; --acc2:#3fb68b; --amber:#e3b341; --red:#f85149;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:20;background:rgba(10,12,16,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hwrap{max-width:1180px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;letter-spacing:-.02em}
+  .logo .box{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06121f;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-family:var(--mono);font-size:18px}
+  .logo small{display:block;font-size:11px;color:var(--sub);font-weight:600;letter-spacing:.06em}
+  .hsearch{flex:1;min-width:180px;max-width:360px;margin-left:auto}
+  .hsearch input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 14px;font-size:14px;outline:none}
+  .hsearch input:focus{border-color:var(--acc)}
+  .privacy{font-size:12px;color:var(--acc2);border:1px solid rgba(63,182,139,.4);background:rgba(63,182,139,.1);padding:6px 12px;border-radius:999px;white-space:nowrap}
+  .layout{max-width:1180px;margin:0 auto;padding:22px 18px 70px;display:grid;grid-template-columns:236px 1fr;gap:22px;align-items:start}
+  nav{display:grid;gap:6px;position:sticky;top:86px}
+  .navbtn{display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:1px solid transparent;color:var(--sub);border-radius:12px;padding:11px 13px;font-size:15px;cursor:pointer;font-weight:600}
+  .navbtn .ic{font-family:var(--mono);font-size:13px;width:34px;height:30px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--acc2);flex:none}
+  .navbtn:hover{color:var(--text);background:var(--panel)}
+  .navbtn.on{color:var(--text);background:var(--panel);border-color:var(--line)}
+  .navbtn.on .ic{background:rgba(88,166,255,.16);color:var(--acc)}
+  .navbtn .kbd{margin-left:auto;font-size:10px;color:var(--sub);font-family:var(--mono)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 24px;min-height:60vh}
+  .tool-head{margin-bottom:20px}
+  .tool-head .ic{display:inline-block;font-family:var(--mono);background:rgba(88,166,255,.14);color:var(--acc);border:1px solid rgba(88,166,255,.35);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;margin-bottom:10px}
+  .tool-head h2{font-size:26px;font-weight:900;letter-spacing:-.01em}
+  .tool-head p{color:var(--sub);font-size:14px;line-height:1.7;margin-top:6px}
+  label.flabel{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--sub);margin:0 0 7px}
+  textarea,input[type=text],input[type=password],input[type=number],select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);
+    padding:12px 14px;font-size:15px;outline:none;font-family:var(--mono)}
+  textarea{min-height:150px;resize:vertical;line-height:1.6}
+  textarea:focus,input:focus,select:focus{border-color:var(--acc)}
+  select{font-family:inherit}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:11px;padding:11px 20px;font-size:15px;font-weight:800;cursor:pointer}
+  .btn:hover{opacity:.88}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:700}
+  .btn.green{background:var(--acc2)}
+  .btn.sm{padding:8px 14px;font-size:13px;border-radius:9px}
+  .btn:active{transform:scale(.97)}
+  .out{margin-top:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;font-family:var(--mono);font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-all;overflow-x:auto}
+  .out:empty{display:none}
+  .err{border-color:rgba(248,81,73,.5)!important;color:#ffb4ae}
+  .okmsg{color:var(--acc2);font-weight:700}
+  .kv{display:grid;gap:0;margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .kv .r{display:grid;grid-template-columns:170px 1fr;border-bottom:1px solid var(--line)}
+  .kv .r:last-child{border-bottom:none}
+  .kv .k{padding:11px 14px;background:rgba(255,255,255,.03);color:var(--sub);font-size:13px;font-weight:700}
+  .kv .v{padding:11px 14px;font-family:var(--mono);font-size:14px;word-break:break-all}
+  .badge{display:inline-block;font-size:12px;font-weight:800;padding:3px 11px;border-radius:999px}
+  .badge.ok{background:rgba(63,182,139,.16);color:var(--acc2)}
+  .badge.warn{background:rgba(227,179,65,.16);color:var(--amber)}
+  .badge.ng{background:rgba(248,81,73,.16);color:var(--red)}
+  .hl{background:rgba(227,179,65,.35);border-radius:4px;padding:0 2px}
+  .dl{font-family:var(--mono);font-size:13.5px;line-height:1.75;padding:1px 10px;border-radius:6px;white-space:pre-wrap;word-break:break-all}
+  .dl.add{background:rgba(63,182,139,.14)}
+  .dl.del{background:rgba(248,81,73,.14)}
+  .dl.eq{color:var(--sub)}
+  .chk{display:inline-flex;align-items:center;gap:7px;font-size:14px;background:var(--panel2);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer}
+  .chk input{accent-color:var(--acc2);width:16px;height:16px}
+  input[type=range]{width:100%;accent-color:var(--acc2)}
+  .meter{height:9px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .meter i{display:block;height:100%;width:0;background:var(--red);transition:width .3s,background .3s}
+  .swatch{height:84px;border-radius:12px;border:1px solid var(--line);margin-top:12px}
+  input[type=color]{width:100%;height:52px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:5px;cursor:pointer}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:#fff;color:#0a0c10;font-weight:800;padding:12px 22px;border-radius:999px;font-size:14px;z-index:60;transition:transform .3s;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .toast.show{transform:translate(-50%,0)}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin-top:10px}
+  .hint code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+  footer{text-align:center;color:var(--sub);font-size:12.5px;padding:0 18px 34px;line-height:1.9}
+  footer a{color:var(--acc)}
+  .home-hero h2{font-size:clamp(26px,5vw,38px);font-weight:900;line-height:1.35}
+  .home-hero h2 .grad{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:22px}
+  .cardbtn{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--text);cursor:pointer}
+  .cardbtn:hover{border-color:var(--acc)}
+  .cardbtn .ic{font-family:var(--mono);color:var(--acc2);font-size:14px;font-weight:800}
+  .cardbtn b{display:block;font-size:16px;margin:8px 0 5px}
+  .cardbtn span{font-size:13px;color:var(--sub);line-height:1.6;display:block}
+  @media(max-width:820px){
+    .layout{grid-template-columns:1fr;padding-top:16px}
+    nav{display:flex;overflow-x:auto;padding-bottom:6px;position:static}
+    .navbtn{flex:none;padding:9px 12px}
+    .navbtn .kbd{display:none}
+    .grid2{grid-template-columns:1fr}
+    .kv .r{grid-template-columns:120px 1fr}
+    .panel{padding:20px 16px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="logo"><span class="box">&gt;_</span><span>DevBox<small>開発者のツール箱</small></span></div>
+    <div class="hsearch"><input type="text" id="tool-search" placeholder="ツールを検索… (Ctrl+K)" aria-label="ツール検索"></div>
+    <span class="privacy">🔒 データはブラウザの外に出ません</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav id="nav" aria-label="ツール一覧"></nav>
+  <main class="panel" id="panel"></main>
+</div>
+
+<footer>
+  DevBox — サーバー送信なし・依存ライブラリなし・単一HTMLファイル<br>
+  <a href="https://github.com/nuanmalingmu-spec/devbox" target="_blank" rel="noopener">GitHub でソースを見る</a> / MIT License
+</footer>
+
+<div class="toast" id="toast">コピーしたよ</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2000)}
+async function copyText(txt,msg){
+  try{await navigator.clipboard.writeText(txt)}
+  catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+  toast(msg||"コピーしたよ");
+}
+function copyBtn(textFn,msg){const b=document.createElement("button");b.className="btn ghost sm";b.textContent="コピー";b.addEventListener("click",()=>copyText(textFn(),msg));return b}
+const b64enc=s=>{const bytes=new TextEncoder().encode(s);let bin="";for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(bin)};
+const b64dec=s=>{const bin=atob(s.replace(/\s/g,""));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)};
+const b64urlDec=s=>{let t=s.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return b64dec(t)};
+const jst=ms=>new Date(ms).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+function relTime(ms){
+  const d=Math.floor((Date.now()-ms)/1000),a=Math.abs(d),pre=d>=0?"前":"後";
+  if(a<60)return Math.floor(a)+"秒"+pre;
+  if(a<3600)return Math.floor(a/60)+"分"+pre;
+  if(a<86400)return Math.floor(a/3600)+"時間"+pre;
+  return Math.floor(a/86400)+"日"+pre;
+}
+
+/* ============ tool definitions ============ */
+const TOOLS=[
+ {id:"home",icon:"⌂",name:"ホーム",desc:""},
+ {id:"json",icon:"{}",name:"JSON",desc:"整形・検証・型推論"},
+ {id:"encode",icon:"⇄",name:"エンコード",desc:"Base64 / URL"},
+ {id:"jwt",icon:"🎫",name:"JWT",desc:"トークン分解"},
+ {id:"regex",icon:".*",name:"正規表現",desc:"マッチ確認"},
+ {id:"time",icon:"🕐",name:"タイムスタンプ",desc:"Unix ↔ 日時"},
+ {id:"hash",icon:"#",name:"ハッシュ / UUID",desc:"SHA・識別子"},
+ {id:"password",icon:"🔒",name:"パスワード",desc:"安全な生成"},
+ {id:"color",icon:"🎨",name:"カラー変換",desc:"HEX / RGB / HSL"},
+ {id:"diff",icon:"±",name:"テキスト差分",desc:"行単位の比較"},
+ {id:"cron",icon:"⏰",name:"Cron",desc:"式の解説と次回実行"}
+];
+
+function head(icon,title,desc){
+  return `<div class="tool-head"><span class="ic">${esc(icon)}</span><h2>${esc(title)}</h2><p>${desc}</p></div>`;
+}
+function showOut(id,html,isErr){const el=$(id);if(!el)return;el.innerHTML=html;el.classList.toggle("err",!!isErr)}
+
+/* ---------- HOME ---------- */
+function renderHome(p){
+  p.innerHTML=head("⌂","何を作る？ <span class='grad'>全部ブラウザの中</span>","")+
+  `<div class="home-hero"><h2>開発者の日常作業を、<br><span class="grad">10ツール1ページ</span>に。</h2>
+  <p style="color:var(--sub);line-height:1.8;margin-top:12px">JSONを整形したい、JWTの中身を見たい、Cron式を読み解きたい。そんな「ちょっと調べたい」を、外部サイトに貼らずに済ませるためのツール箱です。貼ったデータがサーバーに送られることはありません。</p></div>
+  <div class="cards">${TOOLS.slice(1).map(t=>`<button class="cardbtn" data-go="${t.id}"><span class="ic">${esc(t.icon)}</span><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></button>`).join("")}</div>
+  <p class="hint" style="margin-top:20px">キーボード: <code>Ctrl+K</code> でツール検索 / <code>1</code>〜<code>9</code>,<code>0</code> でツール切替 / <code>Ctrl+C</code> の代わりに各所のコピーボタン</p>`;
+  p.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+}
+
+/* ---------- JSON ---------- */
+function tsInfer(v,isRoot){
+  if(v===null)return "null";
+  if(Array.isArray(v)){
+    if(!v.length)return "unknown[]";
+    const ts=[...new Set(v.map(e=>tsInfer(e,false)))];
+    return ts.length===1?ts[0]+"[]":"("+ts.join(" | ")+")[]";
+  }
+  if(typeof v==="object"){
+    const parts=Object.entries(v).map(([k,val])=>{
+      const key=/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k)?k:JSON.stringify(k);
+      return `${key}: ${tsInfer(val,false)}`;
+    });
+    const body=parts.length?"{ "+parts.join("; ")+"; }":"Record<string, never>";
+    return isRoot?body:body;
+  }
+  return typeof v;
+}
+function sortKeys(v){
+  if(Array.isArray(v))return v.map(sortKeys);
+  if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,sortKeys(v[k])]));
+  return v;
+}
+function toCsv(arr){
+  if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=="object"||arr[0]===null||Array.isArray(arr[0]))throw new Error("CSV化は「オブジェクトの配列」だけに対応しています");
+  const heads=[];arr.forEach(o=>Object.keys(o).forEach(k=>{if(!heads.includes(k))heads.push(k)}));
+  const cell=v=>{let s=v===undefined?"":(typeof v==="object"?JSON.stringify(v):String(v));return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  return [heads.join(","),...arr.map(o=>heads.map(h=>cell(o[h])).join(","))].join("\n");
+}
+function renderJson(p){
+  p.innerHTML=head("{}","JSON 整形・検証・変換","貼り付けてボタンを押すだけ。キーソート、TS型推論、CSV変換まで。")+
+  `<label class="flabel">入力JSON</label><textarea id="j-in" spellcheck="false" placeholder='{"name":"DevBox","tools":10}'></textarea>
+   <div class="row">
+     <button class="btn" id="j-fmt">整形・検証</button>
+     <button class="btn ghost" id="j-min">最小化</button>
+     <button class="btn ghost" id="j-sort">キーソート整形</button>
+     <button class="btn ghost" id="j-ts">TypeScript型を推論</button>
+     <button class="btn ghost" id="j-csv">CSV変換</button>
+     <button class="btn ghost" id="j-sample">サンプル</button>
+   </div><div class="row" style="margin-top:10px"><span id="j-copy"></span></div>
+   <div class="out" id="j-out"></div>
+   <p class="hint">エラー時は位置（行・列）の目安を表示します。CSV変換はオブジェクトの配列が対象です。</p>`;
+  const out=t=>{showOut("j-out",esc(t));$("j-copy").innerHTML="";const b=copyBtn(()=>$("j-out").textContent);$("j-copy").appendChild(b)};
+  const parse=()=>JSON.parse($("j-in").value);
+  const errOut=e=>{
+    let msg=e.message;
+    const m=/position\s+(\d+)/i.exec(msg);
+    if(m){const pos=+m[1],src=$("j-in").value.slice(0,pos),lines=src.split("\n");msg+=`（およそ ${lines.length}行 ${lines[lines.length-1].length+1}列目）`}
+    showOut("j-out","✗ "+esc(msg),true);$("j-copy").innerHTML="";
+  };
+  $("j-fmt").onclick=()=>{try{const v=parse();out(JSON.stringify(v,null,2))}catch(e){errOut(e)}};
+  $("j-min").onclick=()=>{try{out(JSON.stringify(parse()))}catch(e){errOut(e)}};
+  $("j-sort").onclick=()=>{try{out(JSON.stringify(sortKeys(parse()),null,2))}catch(e){errOut(e)}};
+  $("j-ts").onclick=()=>{try{const v=parse();const body=tsInfer(v,true);out(v&&typeof v==="object"&&!Array.isArray(v)?`interface Root ${body}`:`type Root = ${body};`)}catch(e){errOut(e)}};
+  $("j-csv").onclick=()=>{try{out(toCsv(parse()))}catch(e){errOut(e)}};
+  $("j-sample").onclick=()=>{$("j-in").value=JSON.stringify({name:"DevBox",version:"1.0.0",private:true,tools:["json","jwt","cron"],meta:{author:"you",tags:null}},null,2);$("j-fmt").click()};
+}
+
+/* ---------- ENCODE ---------- */
+function renderEncode(p){
+  p.innerHTML=head("⇄","Base64 / URL エンコード","日本語（UTF-8）もそのまま往復できます。")+
+  `<label class="flabel">入力テキスト</label><textarea id="e-in" spellcheck="false" placeholder="変換したい文字列"></textarea>
+   <div class="grid2">
+     <div><div class="row"><button class="btn" id="e-b64e">Base64 エンコード</button><button class="btn ghost" id="e-b64d">Base64 デコード</button></div><div class="out" id="e-b64"></div></div>
+     <div><div class="row"><button class="btn green" id="e-urle">URL エンコード</button><button class="btn ghost" id="e-urld">URL デコード</button></div><div class="out" id="e-url"></div></div>
+   </div>
+   <p class="hint">Base64デコードは空白改行を無視します。URLエンコードは <code>encodeURIComponent</code> 方式です。</p>`;
+  const put=(id,t)=>showOut(id,esc(t));
+  $("e-b64e").onclick=()=>{try{put("e-b64",b64enc($("e-in").value))}catch(e){showOut("e-b64","✗ "+esc(e.message),true)}};
+  $("e-b64d").onclick=()=>{try{put("e-b64",b64dec($("e-in").value))}catch(e){showOut("e-b64","✗ Base64として不正です: "+esc(e.message),true)}};
+  $("e-urle").onclick=()=>put("e-url",encodeURIComponent($("e-in").value));
+  $("e-urld").onclick=()=>{try{put("e-url",decodeURIComponent($("e-in").value))}catch(e){showOut("e-url","✗ URLデコードに失敗しました",true)}};
+}
+
+/* ---------- JWT ---------- */
+function renderJwt(p){
+  p.innerHTML=head("🎫","JWT デコーダ","ヘッダーとペイロードを分解して有効期限まで確認します。署名の検証はしません。")+
+  `<label class="flabel">JWTトークン</label><textarea id="t-in" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ..." style="min-height:100px"></textarea>
+   <div class="row"><button class="btn" id="t-go">分解する</button><button class="btn ghost" id="t-sample">jwt.ioのサンプル</button></div>
+   <div id="t-out"></div>
+   <p class="hint">⚠️ これは表示専用です。改ざん検知（署名検証）はサーバー側で必ず行ってください。未検証トークンを信用しないこと。</p>`;
+  const kv=(k,v)=>`<div class="r"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`;
+  const decode=tok=>{
+    const parts=tok.trim().split(".");
+    if(parts.length<2)throw new Error("ピリオド区切りの3パート形式ではありません");
+    const header=JSON.parse(b64urlDec(parts[0]));
+    const payload=JSON.parse(b64urlDec(parts[1]));
+    const now=Date.now()/1000;
+    let expHtml=`<span class="badge warn">expなし</span>`;
+    if(typeof payload.exp==="number"){
+      const left=Math.round(payload.exp-now);
+      expHtml=left>=0?`<span class="badge ok">有効</span> 残り ${Math.floor(left/86400)}日${Math.floor(left%86400/3600)}時間（${esc(relTime(payload.exp*1000))}まで）`
+                     :`<span class="badge ng">期限切れ</span> ${esc(relTime(payload.exp*1000))}`;
+    }
+    const rows=[
+      kv("alg",esc(String(header.alg||"—"))+(header.typ?` / ${esc(header.typ)}`:"")),
+      kv("exp",`${expHtml}<br><span style="color:var(--sub)">${typeof payload.exp==="number"?esc(jst(payload.exp*1000))+" JST":""}</span>`),
+      typeof payload.iat==="number"?kv("iat（発行）",`${esc(jst(payload.iat*1000))} JST<br><span style="color:var(--sub)">発行から ${esc(relTime(payload.iat*1000))}</span>`):"",
+      typeof payload.nbf==="number"?kv("nbf（有効開始）",esc(jst(payload.nbf*1000))+" JST"):null,
+      payload.sub?kv("sub",esc(String(payload.sub))):null,
+      payload.iss?kv("iss",esc(String(payload.iss))):null,
+      payload.aud?kv("aud",esc(JSON.stringify(payload.aud))):null
+    ].filter(Boolean).join("");
+    $("t-out").innerHTML=`<div class="kv">${rows}</div>
+      <label class="flabel" style="margin-top:18px">HEADER</label><div class="out" style="margin-top:0;display:block">${esc(JSON.stringify(header,null,2))}</div>
+      <label class="flabel" style="margin-top:14px">PAYLOAD</label><div class="out" style="margin-top:0;display:block">${esc(JSON.stringify(payload,null,2))}</div>
+      <label class="flabel" style="margin-top:14px">署名（未検証）</label><div class="out" style="margin-top:0;display:block">${esc(parts[2]||"(なし)")}</div>`;
+  };
+  $("t-go").onclick=()=>{try{decode($("t-in").value)}catch(e){$("t-out").innerHTML=`<div class="out err">✗ ${esc(e.message)}</div>`}};
+  $("t-sample").onclick=()=>{$("t-in").value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE3MDAwMDAwMDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";$("t-go").click()};
+}
+
+/* ---------- REGEX ---------- */
+function renderRegex(p){
+  p.innerHTML=head(".*","正規表現テスター","パターンと対象文字列で、マッチ箇所とグループを確認できます。")+
+  `<label class="flabel">パターン</label><input type="text" id="r-pat" value="(\\d{4})-(\\d{2})-(\\d{2})" spellcheck="false">
+   <div class="row" style="margin-top:12px">${["g","i","m","s","u"].map(f=>`<label class="chk"><input type="checkbox" id="r-f-${f}" ${f==="g"?"checked":""}>${f}</label>`).join("")}
+   <span class="hint" style="margin:0">g:全体 / i:大文字小文字 / m:行単位 / s:ドット改行 / u:Unicode</span></div>
+   <label class="flabel" style="margin-top:16px">対象文字列</label><textarea id="r-text" spellcheck="false">今日は2026-12-31です。締切は2027-01-15、報告書は2026-01-02に提出。</textarea>
+   <div class="row"><button class="btn" id="r-go">テストする</button></div>
+   <div id="r-out"></div>`;
+  $("r-go").onclick=()=>{
+    const pat=$("r-pat").value,text=$("r-text").value;
+    let flags=["g","i","m","s","u"].filter(f=>$("r-f-"+f).checked).join("");
+    let re;try{re=new RegExp(pat,flags.includes("g")?flags:flags+"g")}catch(e){$("r-out").innerHTML=`<div class="out err">✗ ${esc(e.message)}</div>`;return}
+    const matches=[...text.matchAll(re)];
+    if(!matches.length){$("r-out").innerHTML=`<div class="out">マッチなし（0件）</div>`;return}
+    let html="",last=0;
+    matches.forEach(m=>{html+=esc(text.slice(last,m.index))+`<mark class="hl">${esc(m[0])}</mark>`;last=m.index+m[0].length});
+    html+=esc(text.slice(last));
+    let rows=matches.map((m,i)=>{
+      const groups=m.slice(1).map((g,j)=>g===undefined?`$${j+1}: (なし)`:`$${j+1}: ${JSON.stringify(g)}`).join("　");
+      const named=m.groups?Object.entries(m.groups).filter(([,v])=>v!==undefined).map(([k,v])=>`${k}: ${JSON.stringify(v)}`).join("　"):"";
+      return `<div class="r"><div class="k">#${i+1} @${m.index}</div><div class="v">${esc(m[0])}${groups?"<br><span style='color:var(--sub)'>"+esc(groups)+(named?"　"+esc(named):"")+"</span>":""}</div></div>`;
+    }).join("");
+    $("r-out").innerHTML=`<div class="out" style="display:block">${html}</div><p class="hint">${matches.length}件マッチ</p><div class="kv">${rows}</div>`;
+  };
+  $("r-go").click();
+}
+
+/* ---------- TIMESTAMP ---------- */
+function renderTime(p){
+  p.innerHTML=head("🕐","タイムスタンプ変換","Unix秒／ミリ秒 ⇄ 日時（JST表示）。桁数で自動判定します。")+
+  `<div class="grid2">
+    <div><label class="flabel">UNIX TIMESTAMP</label>
+      <input type="text" id="ts-in" inputmode="numeric" placeholder="例: 1767139200 または 1767139200000">
+      <div class="row"><button class="btn sm" id="ts-now">現在時刻を入れる</button></div>
+      <div id="ts-out"></div></div>
+    <div><label class="flabel">日時 (JST入力として扱います)</label>
+      <input type="datetime-local" id="dt-in">
+      <div id="dt-out"></div>
+      <p class="hint">「日時→Unix」は入力値をAsia/Tokyoとして解釈します。ブラウザのタイムゾーンに依存しないため、どの環境でも同じ結果になります。</p></div>
+  </div>`;
+  const kv=(k,v)=>`<div class="r"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`;
+  const upd=()=>{
+    const raw=$("ts-in").value.trim().replace(/,/g,"");
+    if(!/^-?\d+(\.\d+)?$/.test(raw)){$("ts-out").innerHTML="";return}
+    let n=parseFloat(raw),ms;
+    if(Math.abs(n)>=1e17)ms=n/1e6; else if(Math.abs(n)>=1e14)ms=n/1e3; else if(Math.abs(n)>=1e11)ms=n; else ms=n*1000;
+    $("ts-out").innerHTML=`<div class="kv" style="margin-top:14px">
+      ${kv("日時 (JST)",esc(jst(ms)))}
+      ${kv("ISO 8601 (UTC)",esc(new Date(ms).toISOString()))}
+      ${kv("Unix秒",esc(String(Math.floor(ms/1000))))}
+      ${kv("Unixミリ秒",esc(String(Math.round(ms))))}
+      ${kv("相対時刻",esc(relTime(ms))+(ms>Date.now()?' <span class="badge ok">未来</span>':' <span class="badge warn">過去</span>'))}
+    </div>`;
+  };
+  $("ts-in").addEventListener("input",upd);
+  $("ts-now").onclick=()=>{$("ts-in").value=String(Math.floor(Date.now()/1000));upd()};
+  const upd2=()=>{
+    const v=$("dt-in").value;if(!v){$("dt-out").innerHTML="";return}
+    const ms=Date.parse(v+(v.length===16?":00":"")+"+09:00");
+    if(isNaN(ms))return;
+    $("dt-out").innerHTML=`<div class="kv" style="margin-top:14px">
+      ${kv("Unix秒",esc(String(Math.floor(ms/1000))))}
+      ${kv("Unixミリ秒",esc(String(ms)))}
+      ${kv("ISO 8601 (UTC)",esc(new Date(ms).toISOString()))}
+      ${kv("相対時刻",esc(relTime(ms)))}
+    </div>`;
+  };
+  $("dt-in").addEventListener("input",upd2);
+  $("ts-now").click();
+}
+
+/* ---------- HASH / UUID ---------- */
+function renderHash(p){
+  p.innerHTML=head("#","ハッシュ / UUID","SHA系ハッシュ（Web Crypto）とUUID v4生成。")+
+  `<label class="flabel">ハッシュ対象テキスト</label><textarea id="h-in" spellcheck="false" style="min-height:90px">DevBox</textarea>
+   <div class="row"><select id="h-algo" style="width:auto"><option>SHA-256</option><option>SHA-1</option><option>SHA-384</option><option>SHA-512</option></select>
+   <button class="btn" id="h-go">ハッシュ化</button><span id="h-copy"></span></div>
+   <div class="out" id="h-out"></div>
+   <hr style="border:none;border-top:1px solid var(--line);margin:26px 0">
+   <label class="flabel">UUID v4</label>
+   <div class="row" style="margin-top:0"><select id="u-count" style="width:auto"><option>1</option><option selected>5</option><option>10</option><option>20</option></select>
+   <button class="btn green" id="u-go">UUIDを生成</button><span id="u-copy"></span></div>
+   <div class="out" id="u-out"></div>`;
+  let lastHash="";
+  $("h-go").onclick=async()=>{
+    if(!window.crypto||!crypto.subtle){showOut("h-out","✗ この環境ではWeb Cryptoが使えません（HTTPSまたはlocalhostで開いてください）",true);return}
+    const algo=$("h-algo").value.replace("-","");
+    const buf=await crypto.subtle.digest(algo,new TextEncoder().encode($("h-in").value));
+    lastHash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    showOut("h-out",esc(lastHash)+`\n<span style="color:var(--sub)">${algo.replace("SHA","SHA-")} / ${$("h-in").value.length}文字をハッシュ化</span>`);
+    $("h-copy").innerHTML="";$("h-copy").appendChild(copyBtn(()=>lastHash,"ハッシュをコピーしたよ"));
+  };
+  const uuid=()=>{
+    if(crypto.randomUUID)return crypto.randomUUID();
+    const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;
+    const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+    return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+  };
+  let lastUuids=[];
+  $("u-go").onclick=()=>{
+    const n=+$("u-count").value;lastUuids=Array.from({length:n},uuid);
+    showOut("u-out",esc(lastUuids.join("\n")));
+    $("u-copy").innerHTML="";$("u-copy").appendChild(copyBtn(()=>lastUuids.join("\n"),"UUIDをコピーしたよ"));
+  };
+  $("h-go").click();$("u-go").click();
+}
+
+/* ---------- PASSWORD ---------- */
+function renderPassword(p){
+  p.innerHTML=head("🔒","パスワード生成","暗号学的に安全な乱数（crypto.getRandomValues）で生成します。")+
+  `<label class="flabel">長さ: <span id="pw-len-v">16</span> 文字</label>
+   <input type="range" id="pw-len" min="6" max="64" value="16">
+   <div class="row">
+     <label class="chk"><input type="checkbox" id="pw-lower" checked>英小文字</label>
+     <label class="chk"><input type="checkbox" id="pw-upper" checked>英大文字</label>
+     <label class="chk"><input type="checkbox" id="pw-digit" checked>数字</label>
+     <label class="chk"><input type="checkbox" id="pw-sym" checked>記号</label>
+     <label class="chk"><input type="checkbox" id="pw-amb">紛らわしい文字を除外 (0O1lI)</label>
+   </div>
+   <div class="row"><button class="btn" id="pw-go">生成する</button><span id="pw-copy"></span></div>
+   <div class="out" id="pw-out" style="font-size:19px;display:block"></div>
+   <div class="meter"><i id="pw-meter"></i></div>
+   <p class="hint" id="pw-info"></p>`;
+  const gen=()=>{
+    const sets=[];
+    const add=(id,chars)=>{if($(id).checked)sets.push($("pw-amb").checked?chars.replace(/[0O1lI]/g,""):chars)};
+    add("pw-lower","abcdefghijklmnopqrstuvwxyz");add("pw-upper","ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    add("pw-digit","0123456789");add("pw-sym","!@#$%^&*()-_=+[]{}<>?");
+    if(!sets.length){showOut("pw-out","✗ 文字種を選んでください",true);return}
+    const len=+$("pw-len").value,pool=sets.join("");
+    const pick=arr=>arr[crypto.getRandomValues(new Uint8Array(1))[0]%arr.length];
+    let pw="";
+    for(let tries=0;tries<200;tries++){
+      pw="";const buf=new Uint8Array(len);crypto.getRandomValues(buf);
+      for(let i=0;i<len;i++)pw+=pool[buf[i]%pool.length];
+      if(sets.every(s=>[...s].some(c=>pw.includes(c))))break;
+    }
+    const bits=Math.round(len*Math.log2(pool.length));
+    showOut("pw-out",esc(pw));
+    const ratio=Math.min(1,bits/128),m=$("pw-meter");
+    m.style.width=(ratio*100)+"%";
+    m.style.background=bits<50?"var(--red)":bits<75?"var(--amber)":bits<100?"var(--acc)":"var(--acc2)";
+    $("pw-info").textContent=`エントロピー推定: 約${bits}ビット（${bits<50?"弱い — 長さを伸ばして":bits<75?"まずまず":"十分強い"}) / 文字種プール ${pool.length}種`;
+    $("pw-copy").innerHTML="";$("pw-copy").appendChild(copyBtn(()=>pw,"パスワードをコピーしたよ"));
+  };
+  $("pw-len").addEventListener("input",e=>{$("pw-len-v").textContent=e.target.value;gen()});
+  ["pw-lower","pw-upper","pw-digit","pw-sym","pw-amb"].forEach(id=>$(id).addEventListener("change",gen));
+  $("pw-go").onclick=gen;gen();
+}
+
+/* ---------- COLOR ---------- */
+function renderColor(p){
+  p.innerHTML=head("🎨","カラー変換","HEX / RGB / HSL を相互変換。色を選ぶだけで全形式が揃います。")+
+  `<div class="grid2">
+    <div><label class="flabel">色を選ぶ</label><input type="color" id="c-picker" value="#58a6ff">
+      <div class="swatch" id="c-swatch" style="background:#58a6ff"></div></div>
+    <div><label class="flabel">各形式（クリックでコピー）</label><div id="c-out"></div></div>
+  </div>
+  <label class="flabel" style="margin-top:18px">HEX直入力</label>
+  <input type="text" id="c-hex" value="#58a6ff" spellcheck="false">`;
+  const rgbToHsl=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+    if(mx!==mn){const d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);if(mx===r)h=(g-b)/d+(g<b?6:0);else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h/=6}
+    return [Math.round(h*360),Math.round(s*100),Math.round(l*100)]};
+  const setFromHex=hex=>{
+    const m=/^#?([0-9a-f]{6})$/i.exec(hex.trim());if(!m)return false;
+    const n=parseInt(m[1],16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+    const hexv="#"+m[1].toLowerCase(),[h,s,l]=rgbToHsl(r,g,b);
+    $("c-picker").value=hexv;$("c-swatch").style.background=hexv;$("c-hex").value=hexv;
+    const rows=[["HEX",hexv],["RGB",`rgb(${r}, ${g}, ${b})`],["HSL",`hsl(${h}, ${s}%, ${l}%)`],
+      ["CSS変数",`--color: ${hexv};`],["Tailwind任意値",`bg-[${hexv}]`]];
+    $("c-out").innerHTML=`<div class="kv" style="margin-top:0">${rows.map(([k,v])=>`<div class="r"><div class="k">${k}</div><div class="v" data-copy="${esc(v)}" style="cursor:pointer" title="クリックでコピー">${esc(v)}</div></div>`).join("")}</div>`;
+    $("c-out").querySelectorAll("[data-copy]").forEach(el=>el.addEventListener("click",()=>copyText(el.dataset.copy,"コピーしたよ")));
+    return true;
+  };
+  $("c-picker").addEventListener("input",e=>setFromHex(e.target.value));
+  $("c-hex").addEventListener("change",e=>{if(!setFromHex(e.target.value)){$("c-out").innerHTML=`<div class="out err">✗ #RRGGBB 形式で入力してください（例: #58a6ff）</div>`}});
+  setFromHex("#58a6ff");
+}
+
+/* ---------- DIFF ---------- */
+function renderDiff(p){
+  p.innerHTML=head("±","テキスト差分","2つのテキストを行単位で比較します（LCS方式）。")+
+  `<div class="grid2">
+    <div><label class="flabel">元のテキスト (A)</label><textarea id="d-a" spellcheck="false">function greet(name) {
+  return "Hello, " + name;
+}</textarea></div>
+    <div><label class="flabel">変更後のテキスト (B)</label><textarea id="d-b" spellcheck="false">function greet(name) {
+  return "こんにちは、" + name + "さん！";
+}</textarea></div>
+   </div>
+   <div class="row"><button class="btn" id="d-go">差分を表示</button><span id="d-copy"></span></div>
+   <div id="d-out"></div>
+   <p class="hint">行数が多い場合は計算量の上限（約4Mセル）で打ち切ります。設定ファイルやログの比較に。</p>`;
+  let lastText="";
+  $("d-go").onclick=()=>{
+    const A=$("d-a").value.split("\n"),B=$("d-b").value.split("\n");
+    if(A.length*B.length>4_000_000){$("d-out").innerHTML=`<div class="out err">✗ 行数が多すぎます（${A.length} × ${B.length}行）。分割して比較してください。</div>`;return}
+    const n=A.length,m=B.length;
+    const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+    const rows=[];let i=0,j=0,add=0,del=0;
+    while(i<n&&j<m){
+      if(A[i]===B[j]){rows.push(`<div class="dl eq">  ${esc(A[i]||" ")}</div>`);i++;j++}
+      else if(dp[i+1][j]>=dp[i][j+1]){rows.push(`<div class="dl del">- ${esc(A[i]||" ")}</div>`);i++;del++}
+      else{rows.push(`<div class="dl add">+ ${esc(B[j]||" ")}</div>`);j++;add++}
+    }
+    while(i<n){rows.push(`<div class="dl del">- ${esc(A[i]||" ")}</div>`);i++;del++}
+    while(j<m){rows.push(`<div class="dl add">+ ${esc(B[j]||" ")}</div>`);j++;add++}
+    lastText=rows.join("\n").replace(/<[^>]+>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+    $("d-out").innerHTML=`<p class="hint">追加 ${add}行 / 削除 ${del}行</p><div style="background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;margin-top:8px">${rows.join("")}</div>`;
+    $("d-copy").innerHTML="";$("d-copy").appendChild(copyBtn(()=>lastText,"差分をコピーしたよ"));
+  };
+  $("d-go").click();
+}
+
+/* ---------- CRON ---------- */
+function parseCronField(raw,min,max,names){
+  let f=raw.toUpperCase();
+  if(names)Object.entries(names).forEach(([k,v])=>{f=f.replace(new RegExp("\\b"+k+"\\b","g"),String(v))});
+  const set=new Set();
+  f.split(",").forEach(part=>{
+    let step=1,base=part;
+    if(part.includes("/")){const[a,s]=part.split("/");base=a;step=parseInt(s,10);if(!step||step<1)throw new Error("不正なステップ値: "+raw)}
+    let lo,hi;
+    if(base==="*"){lo=min;hi=max}
+    else if(base.includes("-")){const[a,b]=base.split("-");lo=+a;hi=+b}
+    else{lo=+base;hi=step>1?max:lo}
+    if(isNaN(lo)||isNaN(hi)||lo<min||hi>max||lo>hi)throw new Error(`範囲外の値があります: ${raw}（許容 ${min}-${max}）`);
+    for(let v=lo;v<=hi;v+=step)set.add(v);
+  });
+  return set;
+}
+const DOW_NAMES={SUN:0,MON:1,TUE:2,WED:3,THU:4,FRI:5,SAT:6};
+const MON_NAMES={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+function cronNext(expr,count){
+  const f=expr.trim().split(/\s+/);
+  if(f.length!==5)throw new Error(`Cron式は5フィールドが必要です（現在 ${f.length}個）: 分 時 日 月 曜日`);
+  const mins=parseCronField(f[0],0,59),hrs=parseCronField(f[1],0,23),dom=parseCronField(f[2],1,31),mon=parseCronField(f[3],1,12,MON_NAMES);
+  let dow=parseCronField(f[4],0,7,DOW_NAMES);dow=new Set([...dow].map(d=>d===7?0:d));
+  const domRes=f[2]!=="*",dowRes=f[4]!=="*";
+  /* フィールドはJSTとして解釈する（ブラウザのTZに依存しない） */
+  const out=[],J=9*3600*1000;
+  let cur=Math.ceil((Date.now()+1000)/60000)*60000;
+  for(let i=0;i<366*24*60&&out.length<count;i++,cur+=60000){
+    const t=new Date(cur+J);
+    if(!mins.has(t.getUTCMinutes())||!hrs.has(t.getUTCHours())||!mon.has(t.getUTCMonth()+1))continue;
+    const domOk=dom.has(t.getUTCDate()),dowOk=dow.has(t.getUTCDay());
+    if(domRes&&dowRes){if(!(domOk||dowOk))continue}else if(!(domOk&&dowOk))continue;
+    out.push(new Date(cur));
+  }
+  return out;
+}
+function renderCron(p){
+  p.innerHTML=head("⏰","Cron式リーダー","式を読み解いて、次の実行時刻（JST）を5件まで出す。名前指定（MON, JAN等）にも対応。")+
+  `<label class="flabel">Cron式（分 時 日 月 曜日）</label>
+   <input type="text" id="cr-in" value="*/15 9-17 * * MON-FRI" spellcheck="false" style="font-size:17px">
+   <div class="row"><button class="btn" id="cr-go">解説する</button>
+   <button class="btn ghost sm" data-preset="0 3 * * *">毎日3時</button>
+   <button class="btn ghost sm" data-preset="*/30 * * * *">30分ごと</button>
+   <button class="btn ghost sm" data-preset="0 9 * * 1">毎週月曜9時</button>
+   <button class="btn ghost sm" data-preset="0 0 1 * *">毎月1日0時</button></div>
+   <div id="cr-out"></div>
+   <p class="hint">日（dom）と曜日（dow）の両方が制限されている場合、標準Cronの仕様通り「どちらか一方に一致」で発火します。名前は JAN-DEC / SUN-SAT が使えます。</p>`;
+  const fields=[["分","0-59"],["時","0-23"],["日","1-31"],["月","1-12"],["曜日","0-7（0と7=日曜）"]];
+  const describe=raw=>{
+    if(raw==="*")return "毎回";
+    if(raw.startsWith("*/"))return raw.slice(2)+"ごと";
+    return raw;
+  };
+  const run=()=>{
+    const expr=$("cr-in").value;
+    try{
+      const nexts=cronNext(expr,5);
+      const parts=expr.trim().split(/\s+/);
+      const kvRows=fields.map((f,i)=>`<div class="r"><div class="k">${f[0]}（${f[1]}）</div><div class="v">${esc(parts[i])} <span style="color:var(--sub)">→ ${esc(describe(parts[i].toUpperCase()))}</span></div></div>`).join("");
+      const days=["日","月","火","水","木","金","土"];
+      const list=nexts.length?nexts.map((d,i)=>{
+        const j=new Date(d.getTime()+9*3600*1000);
+        const s=`${j.getUTCFullYear()}-${String(j.getUTCMonth()+1).padStart(2,"0")}-${String(j.getUTCDate()).padStart(2,"0")} (${days[j.getUTCDay()]}) ${String(j.getUTCHours()).padStart(2,"0")}:${String(j.getUTCMinutes()).padStart(2,"0")}`;
+        return `<div class="r"><div class="k">${i+1}回目</div><div class="v">${esc(s)} <span style="color:var(--sub)">JST（${esc(relTime(d.getTime()))}）</span></div></div>`;
+      }).join(""):`<div class="r"><div class="k">—</div><div class="v">今後366日以内に実行時刻がありません（2/30のような存在しない日付の可能性）</div></div>`;
+      $("cr-out").innerHTML=`<div class="kv" style="margin-top:16px">${kvRows}</div>
+        <label class="flabel" style="margin-top:18px">次の実行時刻</label><div class="kv" style="margin-top:0">${list}</div>`;
+    }catch(e){$("cr-out").innerHTML=`<div class="out err">✗ ${esc(e.message)}</div>`}
+  };
+  $("cr-go").onclick=run;
+  p.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{$("cr-in").value=b.dataset.preset;run()}));
+  $("cr-in").addEventListener("keydown",e=>{if(e.key==="Enter")run()});
+  run();
+}
+
+/* ---------- router ---------- */
+const RENDER={home:renderHome,json:renderJson,encode:renderEncode,jwt:renderJwt,regex:renderRegex,time:renderTime,hash:renderHash,password:renderPassword,color:renderColor,diff:renderDiff,cron:renderCron};
+let current="home";
+function renderNav(filter=""){
+  $("nav").innerHTML=TOOLS.map((t,i)=>{
+    const show=!filter||(t.name+t.desc+t.id).toLowerCase().includes(filter.toLowerCase());
+    return show?`<button class="navbtn ${t.id===current?"on":""}" data-tool="${t.id}"><span class="ic">${esc(t.icon)}</span>${esc(t.name)}<span class="kbd">${(i+1)%10}</span></button>`:"";
+  }).join("");
+  $("nav").querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tool)));
+}
+function go(id){
+  current=RENDER[id]?id:"home";
+  renderNav($("tool-search").value);
+  (RENDER[current]||renderHome)($("panel"));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("tool-search").addEventListener("input",e=>renderNav(e.target.value));
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("tool-search").focus();$("tool-search").select()}
+  else if(!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&/^[0-9]$/.test(e.key)){
+    const idx=e.key==="0"?9:+e.key-1;
+    if(TOOLS[idx])go(TOOLS[idx].id);
+  }
+});
+go("home");
+</script>
+</body>
+</html>
